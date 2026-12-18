@@ -21,6 +21,15 @@ export const FIN_DECL =
   'function __fin(e,d){for(var i=0;i<e.length;i++){if(typeof __msg==="function")e[i].message=__msg(e[i]);e[i].input=undefined;}return e.length?{success:false,error:new __ZodError(e)}:{success:true,data:d};}';
 
 /**
+ * File-level issue path prefixing helper (emitted when fallback or recursiveRef
+ * schemas appear under a nested path). Recursively prefixes nested
+ * `invalid_union.errors` (when `inclusive !== false`), `invalid_key.issues`,
+ * and `invalid_element.issues` so every issue stays rooted at the top-level input.
+ */
+export const PFX_DECL =
+  'function __pfx(iss,p){if(!p.length)return iss;var r=Object.assign({},iss,{path:p.concat(iss.path)});if(r.code==="invalid_union"&&r.inclusive!==false&&r.errors){r.errors=r.errors.map(function(b){return b.map(function(x){return __pfx(x,p);});});}else if((r.code==="invalid_key"||r.code==="invalid_element")&&r.issues){r.issues=r.issues.map(function(x){return __pfx(x,p);});}return r;}';
+
+/**
  * File-level validator factory (must appear once per compiled file).
  * Wraps a safeParse function into the CompiledSchema interface.
  * schema=null produces a plain object; schema=ZodSchema uses Object.create.

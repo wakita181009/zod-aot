@@ -52,8 +52,7 @@ describe("slow-path — recursiveRef", () => {
     const ir: RecursiveRefIR = { type: "recursiveRef" };
     const g = createSlowGen("input", "input", '["children",0]', "__issues", ctx);
     const code = slowRecursiveRef(ir, g);
-    expect(code).toContain(".concat(");
-    expect(code).toContain(".path)");
+    expect(code).toContain('__pfx(__rec_i0[__rec_j0],["children",0])');
   });
 
   it("writes back data on success", () => {

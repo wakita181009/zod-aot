@@ -4,6 +4,7 @@ import {
   FIN_DECL,
   generateIIFE,
   MK_VALIDATOR_DECL,
+  PFX_DECL,
   ZOD_CONFIG_IMPORT,
   ZOD_MSG_DECLARATION,
 } from "#src/core/iife.js";
@@ -74,6 +75,8 @@ export function generateCompiledFileContent(
     ...(typescript && !zodCompat ? [TYPE_HELPER_IMPORTS] : []),
   ];
 
+  const usesPfx = schemas.some((s) => s.codegenResult.functionDef.includes("__pfx("));
+
   return [
     // The emitted code is untyped JavaScript; checking it under a strict
     // tsconfig reports thousands of errors in a file the user cannot edit.
@@ -86,6 +89,7 @@ export function generateCompiledFileContent(
     ZOD_MSG_DECLARATION,
     MK_VALIDATOR_DECL,
     FIN_DECL,
+    ...(usesPfx ? [PFX_DECL] : []),
     "",
     ...(importLine.length > 0 ? [...importLine, ""] : []),
     ...exports,

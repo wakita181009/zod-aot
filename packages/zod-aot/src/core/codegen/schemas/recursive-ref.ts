@@ -7,13 +7,19 @@ export function slowRecursiveRef(_ir: RecursiveRefIR, g: SlowGen): string {
   const rVar = `__rec_r${n}`;
   const iVar = `__rec_i${n}`;
   const jVar = `__rec_j${n}`;
+  const pushExpr =
+    g.path === "[]"
+      ? `${g.issues}.push(${iVar}[${jVar}]);`
+      : `${g.issues}.push(__pfx(${iVar}[${jVar}],${g.path}));`;
+  if (g.path !== "[]" && g.ctx.mode === "lean") {
+    g.ctx.usedHelpers.add("__pfx");
+  }
   return `${emit`
     var ${rVar}=${g.ctx.fnName}(${g.input});
     if(!${rVar}.success){
       var ${iVar}=${rVar}.error.issues;
       for(var ${jVar}=0;${jVar}<${iVar}.length;${jVar}++){
-        ${g.issues}.push(Object.assign({},${iVar}[${jVar}],
-          {path:${g.path}.concat(${iVar}[${jVar}].path)}));
+        ${pushExpr}
       }
     }else{
       ${g.output}=${rVar}.data;
