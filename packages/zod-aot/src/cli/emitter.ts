@@ -7,7 +7,12 @@ import {
   ZOD_CONFIG_IMPORT,
   ZOD_MSG_DECLARATION,
 } from "#src/core/iife.js";
-import type { CompiledSchemaInfo } from "#src/core/pipeline.js";
+import type {
+  CompiledSchemaBatch,
+  CompiledSchemaInfo,
+  SharedBatchInfo,
+} from "#src/core/pipeline.js";
+import type { SchemaExportKind } from "#src/core/types.js";
 
 /**
  * Generate the content of a .compiled.ts file from multiple schemas.
@@ -32,8 +37,41 @@ export function isTypeScriptOutput(outputPath: string): boolean {
   return TS_OUTPUT_RE.test(outputPath);
 }
 
+function zodSchemaExpr(
+  exportName: string,
+  exportKind: SchemaExportKind,
+  typescript: boolean,
+): string {
+  if (exportKind === "plain") return `__src_${exportName}`;
+  const srcRef = typescript ? `(__src_${exportName} as any)` : `__src_${exportName}`;
+  return `${srcRef}.schema`;
+}
+
+function emitSharedSection(shared: SharedBatchInfo, typescript: boolean): string[] {
+  const lines: string[] = [];
+  for (const p of shared.pool) {
+    lines.push(`var ${p.name}=${p.initExpr};`);
+  }
+  if (shared.refEntries.length > 0) {
+    const refs = shared.refEntries
+      .map((r) => `${zodSchemaExpr(r.exportName, r.exportKind, typescript)}${r.accessPath}`)
+      .join(",");
+    lines.push(`var __srf=[${refs}];`);
+  }
+  for (const line of shared.preamble) {
+    lines.push(line);
+  }
+  for (const fn of shared.slowHelpers) {
+    lines.push(fn);
+  }
+  for (const fn of shared.fastHelpers) {
+    lines.push(fn);
+  }
+  return lines;
+}
+
 export function generateCompiledFileContent(
-  schemas: CompiledSchemaInfo[],
+  schemas: CompiledSchemaBatch,
   sourceRelPath: string,
   options?: EmitterOptions,
 ): string {
@@ -51,20 +89,24 @@ export function generateCompiledFileContent(
 
   const zodCompat = options?.zodCompat !== false;
   const typescript = options?.typescript !== false;
+  const shared = schemas.shared;
 
   // A schema needs the source import when:
   //   - zodCompat: true (uses Object.create(schema))
-  //   - has refEntries (fallback schemas referenced via __rf[])
-  const schemasNeedingImport = schemas.filter((s) => zodCompat || s.refEntries.length > 0);
+  //   - has own refEntries (fallback/default schemas referenced via __rf[])
+  //   - is referenced as an anchor by shared helper refEntries (__srf[])
+  const sharedAnchorNames = new Set(shared?.refEntries.map((r) => r.exportName) ?? []);
+  const schemasNeedingImport = schemas.filter(
+    (s) => zodCompat || s.refEntries.length > 0 || sharedAnchorNames.has(s.exportName),
+  );
+
+  const sharedLines = shared ? emitSharedSection(shared, typescript) : [];
 
   const exports = schemas.map((schema) => {
     const needsImport = zodCompat || schema.refEntries.length > 0;
-    const srcRef = typescript
-      ? `(__src_${schema.exportName} as any)`
-      : `__src_${schema.exportName}`;
-    const zodSchemaRef =
-      schema.exportKind === "plain" ? `__src_${schema.exportName}` : `${srcRef}.schema`;
-    const schemaExpr = needsImport ? zodSchemaRef : "";
+    const schemaExpr = needsImport
+      ? zodSchemaExpr(schema.exportName, schema.exportKind, typescript)
+      : "";
     const annotation = typescript ? `: ${exportType(schema.exportName, zodCompat)}` : "";
     return `export const ${schema.exportName}${annotation} = ${generateIIFE(schemaExpr, schema, { zodCompat })};`;
   });
@@ -88,6 +130,7 @@ export function generateCompiledFileContent(
     FIN_DECL,
     "",
     ...(importLine.length > 0 ? [...importLine, ""] : []),
+    ...(sharedLines.length > 0 ? [...sharedLines, ""] : []),
     ...exports,
     "",
   ].join("\n");

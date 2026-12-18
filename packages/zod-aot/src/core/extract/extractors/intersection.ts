@@ -3,8 +3,9 @@ import type { ObjectIR, SchemaIR } from "../../types.js";
 import type { Extractor } from "../types.js";
 
 export const extractIntersection: Extractor = (def, ctx) => {
-  const left = ctx.visit(def.left, "._zod.def.left");
-  const right = ctx.visit(def.right, "._zod.def.right");
+  // Expand direct operands inline so object & object intersections inspect their concrete shapes.
+  const left = ctx.visit(def.left, "._zod.def.left", { inline: true });
+  const right = ctx.visit(def.right, "._zod.def.right", { inline: true });
   if (!isCompilable(left, right)) return ctx.fallback("unsupported");
   return { type: "intersection", left, right };
 };

@@ -2,15 +2,17 @@ import type { Extractor, ZodSchema } from "../types.js";
 import { zodAtLeast } from "../zod-version.js";
 
 export const extractOptional: Extractor = (def, ctx) => {
-  const inner = ctx.visit(def.innerType, "._zod.def.innerType");
+  const runsOnUndefined = runsInnerOnUndefined(ctx.schema as ZodSchema, def.innerType);
+  // Expand inline when Zod runs the inner schema on undefined so default/optional checks see the concrete node.
+  const inner = ctx.visit(
+    def.innerType,
+    "._zod.def.innerType",
+    runsOnUndefined ? { inline: true } : undefined,
+  );
   // Codegen runs a direct default on undefined; a nested optional yields
   // undefined either way. Anything else Zod runs on undefined may substitute a
   // value under version-specific rules, so Zod handles it.
-  if (
-    inner.type !== "default" &&
-    inner.type !== "optional" &&
-    runsInnerOnUndefined(ctx.schema as ZodSchema, def.innerType)
-  ) {
+  if (inner.type !== "default" && inner.type !== "optional" && runsOnUndefined) {
     return ctx.fallback("unsupported");
   }
   return { type: "optional", inner };

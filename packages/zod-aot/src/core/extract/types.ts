@@ -133,6 +133,20 @@ export type SupportedZodDefType =
 
 // ─── Extractor context ──────────────────────────────────────────────────────
 
+/** Options for `ExtractorContext.visit`. */
+export interface VisitOptions {
+  /** When true, expand the immediate child inline instead of emitting a SchemaRefIR. */
+  inline?: boolean;
+}
+
+/** Resolves hoisted sub-schemas to `SchemaRefIR` during deduplicated batch extraction. */
+export interface SchemaRefResolver {
+  /** Return a `SchemaRefIR` for `zodSchema`, or undefined if not hoisted. */
+  resolve(zodSchema: unknown): import("../types.js").SchemaRefIR | undefined;
+  /** Whether `zodSchema` is hoisted and its extracted IR is a `fallback`. */
+  isFallback(zodSchema: unknown): boolean;
+}
+
 /** Context object for extractor functions. Unifies the varied parameter patterns. */
 export interface ExtractorContext {
   /** Raw Zod schema reference (for fallback entries and schema._zod access). */
@@ -145,10 +159,17 @@ export interface ExtractorContext {
   readonly visiting: Set<unknown>;
 
   /** Recursively extract a child schema. Manages visiting set automatically. */
-  visit(childSchema: unknown, pathSuffix?: string): import("../types.js").SchemaIR;
+  visit(
+    childSchema: unknown,
+    pathSuffix?: string,
+    options?: VisitOptions,
+  ): import("../types.js").SchemaIR;
 
   /** Create a fallback entry for non-compilable sub-schemas. */
   fallback(reason: import("../types.js").FallbackIR["reason"]): import("../types.js").FallbackIR;
+
+  /** Optional resolver for hoisted shared sub-schemas (present during batch dedupe). */
+  readonly refResolver?: SchemaRefResolver | undefined;
 }
 
 /** Extractor function signature — registered in extractRegistry. */

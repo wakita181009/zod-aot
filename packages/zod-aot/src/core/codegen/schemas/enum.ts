@@ -1,6 +1,6 @@
 import type { EnumIR } from "../../types.js";
 import type { FastGen, SlowGen } from "../context.js";
-import { ENUM_INLINE_THRESHOLD, escapeString } from "../context.js";
+import { ENUM_INLINE_THRESHOLD, emitSet, escapeString } from "../context.js";
 import { emit } from "../emit.js";
 import { invalidValue } from "../emit-issue.js";
 
@@ -30,7 +30,6 @@ export function fastEnum(ir: EnumIR, g: FastGen): string {
     return `(${ir.values.map((v) => `${x}===${escapeString(v)}`).join("||")})`;
   }
   // Use Set for larger enums
-  const setVar = g.temp("enumSet");
-  g.ctx.preamble.push(`var ${setVar}=new Set(${JSON.stringify(ir.values)});`);
+  const setVar = emitSet(g.ctx, "enumSet", ir.values);
   return `${setVar}.has(${x})`;
 }

@@ -39,16 +39,20 @@ interface LoadedValidator {
 
 describe("CLI output at runtime", () => {
   const cases = [
-    { source: "compile", zodCompat: true },
-    { source: "compile", zodCompat: false },
-    { source: "autoDiscover", zodCompat: true },
-    { source: "autoDiscover", zodCompat: false },
+    { source: "compile", zodCompat: true, dedupe: false },
+    { source: "compile", zodCompat: false, dedupe: false },
+    { source: "autoDiscover", zodCompat: true, dedupe: false },
+    { source: "autoDiscover", zodCompat: false, dedupe: false },
+    { source: "compile", zodCompat: true, dedupe: true },
+    { source: "compile", zodCompat: false, dedupe: true },
+    { source: "autoDiscover", zodCompat: true, dedupe: true },
+    { source: "autoDiscover", zodCompat: false, dedupe: true },
   ] as const;
 
   it.each(cases)(
-    "loads and validates with a fallback ($source, zodCompat: $zodCompat)",
-    async ({ source, zodCompat }) => {
-      const dir = fs.mkdtempSync(path.join(tmpRoot, `${source}-${zodCompat}-`));
+    "loads and validates with a fallback ($source, zodCompat: $zodCompat, dedupe: $dedupe)",
+    async ({ source, zodCompat, dedupe }) => {
+      const dir = fs.mkdtempSync(path.join(tmpRoot, `${source}-${zodCompat}-${dedupe}-`));
       const sourcePath = path.join(dir, "schema.ts");
       fs.writeFileSync(sourcePath, SOURCES[source]);
       const outputPath = path.join(dir, "schema.compiled.ts");
@@ -56,6 +60,7 @@ describe("CLI output at runtime", () => {
       const result = await generateFile(sourcePath, outputPath, {
         zodCompat,
         autoDiscover: source === "autoDiscover",
+        dedupe,
       });
       expect(result?.schemaCount).toBe(1);
 

@@ -1,5 +1,5 @@
 import type { SchemaIR } from "../types.js";
-import type { CodeGenContext, CodeGenResult, CodegenMode } from "./context.js";
+import type { CodeGenContext, CodeGenResult, CodegenMode, ConstantPool } from "./context.js";
 import { createFastGen, generateFast } from "./fast-path.js";
 import { createSlowGen, generateSlow } from "./slow-path.js";
 
@@ -9,6 +9,13 @@ export interface GenerateValidatorOptions {
   refCount?: number;
   /** Codegen output mode. Defaults to "inline". */
   mode?: CodegenMode;
+  /** Optional file-level Set/RegExp constant pool (used by batch dedupe). */
+  pool?: ConstantPool;
+  /** Optional fast-path resolver for shared SchemaRefIR helpers (used by batch dedupe). */
+  sharedFast?: {
+    canFast(id: string): boolean;
+    onUsed(id: string): void;
+  };
 }
 
 /**
@@ -27,6 +34,7 @@ export function generateValidator(
 ): CodeGenResult {
   const fnName = `safeParse_${name}`;
   const mode: CodegenMode = options?.mode ?? "inline";
+  const tentativeFastRefs = options?.sharedFast ? new Set<string>() : undefined;
   const ctx: CodeGenContext = {
     preamble: [],
     counter: 0,
@@ -34,11 +42,37 @@ export function generateValidator(
     regexCache: new Map(),
     mode,
     usedHelpers: new Set(),
+    ...(options?.pool ? { pool: options.pool } : {}),
+    ...(options?.sharedFast && tentativeFastRefs
+      ? {
+          sharedFast: {
+            canFast: options.sharedFast.canFast,
+            recordRef: (id) => {
+              tentativeFastRefs.add(id);
+            },
+          },
+        }
+      : {}),
   };
 
-  // Fast Path: generate a boolean expression for eligible schemas
+  // Fast Path: generate a boolean expression for eligible schemas.
+  // Snapshot preamble/pool so a rejected fast path leaves no dead helper declarations.
+  const savedPreambleLen = ctx.preamble.length;
+  const savedPoolLen = ctx.pool?.snapshot();
   const fg = createFastGen("input", ctx);
   const fastExpr = generateFast(ir, fg);
+  if (fastExpr === null) {
+    ctx.preamble.length = savedPreambleLen;
+    ctx.regexCache.clear();
+    ctx.usedHelpers.clear();
+    if (ctx.pool && savedPoolLen !== undefined) {
+      ctx.pool.restore(savedPoolLen);
+    }
+  } else if (fastExpr !== "true" && tentativeFastRefs && options?.sharedFast) {
+    for (const id of tentativeFastRefs) {
+      options.sharedFast.onUsed(id);
+    }
+  }
 
   const sg = createSlowGen("_d", "_d", "[]", "_e", ctx);
   const slowCode = generateSlow(ir, sg);
@@ -72,4 +106,47 @@ export function generateValidator(
     refCount: options?.refCount ?? 0,
     usedHelpers: ctx.usedHelpers,
   };
+}
+
+/**
+ * Generate a shared path-aware slow validator helper: `function __v_<id>(input,_p,_e){...}`.
+ * All nested issues are rooted directly at caller-supplied `_p` and pushed into `_e`.
+ */
+export function generateSharedSlowHelper(
+  id: string,
+  ir: SchemaIR,
+  mutates: boolean,
+  ctx: CodeGenContext,
+): string {
+  if (mutates) {
+    const sg = createSlowGen("_d", "_d", "_p", "_e", ctx);
+    const slowCode = generateSlow(ir, sg);
+    return `function __v_${id}(input,_p,_e){\nvar _d=input;\n${slowCode}return _d;\n}`;
+  }
+  const sg = createSlowGen("input", "input", "_p", "_e", ctx);
+  const slowCode = generateSlow(ir, sg);
+  return `function __v_${id}(input,_p,_e){\n${slowCode}}`;
+}
+
+/**
+ * Generate a shared fast-path predicate helper: `function __f_<id>(x){return ...;}`.
+ * Returns null if the helper is not eligible for fast checking.
+ */
+export function generateSharedFastHelper(
+  id: string,
+  ir: SchemaIR,
+  ctx: CodeGenContext,
+): string | null {
+  const savedPreambleLen = ctx.preamble.length;
+  const savedPoolLen = ctx.pool?.snapshot();
+  const fg = createFastGen("x", ctx);
+  const fastExpr = generateFast(ir, fg);
+  if (fastExpr === null) {
+    ctx.preamble.length = savedPreambleLen;
+    if (ctx.pool && savedPoolLen !== undefined) {
+      ctx.pool.restore(savedPoolLen);
+    }
+    return null;
+  }
+  return `function __f_${id}(x){return ${fastExpr};}`;
 }

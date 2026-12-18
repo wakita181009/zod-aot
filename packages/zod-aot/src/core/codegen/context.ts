@@ -18,6 +18,88 @@ export interface CodeGenResult {
   usedHelpers: Set<string>;
 }
 
+/** A single entry in a file-level Set/RegExp constant pool. */
+export interface PooledConstant {
+  readonly name: string;
+  readonly initExpr: string;
+}
+
+/**
+ * File-level constant pool deduplicating `RegExp` and `Set` declarations across
+ * all schemas and shared helpers in a compiled batch.
+ * Supports O(k) snapshot/restore so failed fast-path attempts leave no dead entries.
+ */
+export class ConstantPool {
+  private readonly _entries: {
+    name: string;
+    initExpr: string;
+    kind: "regex" | "set";
+    key: string;
+  }[] = [];
+  private readonly regexMap = new Map<string, string>();
+  private readonly setMap = new Map<string, string>();
+
+  get entries(): readonly PooledConstant[] {
+    return this._entries;
+  }
+
+  getRegex(pattern: string, flags: string): string {
+    const key = `${flags}/${pattern}`;
+    const existing = this.regexMap.get(key);
+    if (existing !== undefined) return existing;
+    const name = `__re_${this.regexMap.size}`;
+    const flagsArg = flags === "" ? "" : `,${escapeString(flags)}`;
+    const initExpr = `new RegExp(${escapeString(pattern)}${flagsArg})`;
+    this.regexMap.set(key, name);
+    this._entries.push({ name, initExpr, kind: "regex", key });
+    return name;
+  }
+
+  getSet(values: readonly unknown[]): string {
+    const unique = [...new Set(values)];
+    const sorted = [...unique].sort((a, b) => {
+      const ta = typeof a;
+      const tb = typeof b;
+      if (ta !== tb) return ta < tb ? -1 : 1;
+      const sa = String(a);
+      const sb = String(b);
+      return sa < sb ? -1 : sa > sb ? 1 : 0;
+    });
+    const key = JSON.stringify(sorted);
+    const existing = this.setMap.get(key);
+    if (existing !== undefined) return existing;
+    const name = `__set_${this.setMap.size}`;
+    const initExpr = `new Set(${JSON.stringify(unique)})`;
+    this.setMap.set(key, name);
+    this._entries.push({ name, initExpr, kind: "set", key });
+    return name;
+  }
+
+  snapshot(): number {
+    return this._entries.length;
+  }
+
+  restore(savedLength: number): void {
+    while (this._entries.length > savedLength) {
+      const removed = this._entries.pop();
+      if (!removed) break;
+      if (removed.kind === "regex") {
+        this.regexMap.delete(removed.key);
+      } else {
+        this.setMap.delete(removed.key);
+      }
+    }
+  }
+}
+
+/** Fast-path resolver for shared `SchemaRefIR` helpers in deduplicated batches. */
+export interface SharedFastResolver {
+  /** Whether shared helper `id` is eligible for fast-path checking. */
+  canFast(id: string): boolean;
+  /** Record a tentative reference to shared helper `id` during fast-path generation. */
+  recordRef(id: string): void;
+}
+
 /** Shared mutable state for code generation. Fast and slow paths share the same instance. */
 export interface CodeGenContext {
   preamble: string[];
@@ -29,6 +111,12 @@ export interface CodeGenContext {
   mode: CodegenMode;
   /** Names of helpers from "virtual:zod-aot/runtime" referenced in this schema (lean mode only). */
   usedHelpers: Set<string>;
+  /** Variable name of the runtime fallback/default schema refs array (defaults to "__rf"). */
+  refVarName?: string;
+  /** Optional file-level constant pool for deduplicating Set/RegExp across a batch. */
+  pool?: ConstantPool;
+  /** Optional resolver for shared SchemaRefIR fast helpers. */
+  sharedFast?: SharedFastResolver;
 }
 
 // ─── Slow Path context ────────────────────────────────────────────────────────
@@ -114,6 +202,9 @@ export function emitRegex(
       return wellKnown;
     }
   }
+  if (ctx.pool) {
+    return ctx.pool.getRegex(pattern, flags);
+  }
   // Flags never contain "/", so this key is injective across (flags, pattern).
   const key = `${flags}/${pattern}`;
   const cached = ctx.regexCache.get(key);
@@ -125,8 +216,11 @@ export function emitRegex(
   return name;
 }
 
-/** Declare a `new Set([...])` in the preamble and return its variable name. */
+/** Declare a `new Set([...])` in the preamble (or shared pool) and return its variable name. */
 export function emitSet(ctx: CodeGenContext, prefix: string, values: readonly unknown[]): string {
+  if (ctx.pool) {
+    return ctx.pool.getSet(values);
+  }
   const name = `__set_${prefix}_${ctx.counter++}`;
   ctx.preamble.push(`var ${name}=new Set(${JSON.stringify([...values])});`);
   return name;
@@ -207,6 +301,8 @@ export function mayAcceptUndefined(ir: SchemaIR): boolean {
     case "fallback":
     case "recursiveRef":
       return true;
+    case "ref":
+      return ir.acceptsUndefined ?? true;
     case "nullable":
     case "readonly":
     case "effect":
@@ -296,6 +392,8 @@ export function hasMutation(ir: SchemaIR): boolean {
     // validated), never the input itself.
     case "object":
       return true;
+    case "ref":
+      return ir.mutates;
     case "array":
       return hasMutation(ir.element);
     case "tuple":
