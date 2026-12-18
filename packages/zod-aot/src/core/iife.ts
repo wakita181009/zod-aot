@@ -28,6 +28,14 @@ export const FIN_DECL =
 export const MK_VALIDATOR_DECL =
   "function __mkv(fn,schema){var w=schema?Object.create(schema):{};w.parse=function(input){var r=fn(input);if(r.success)return r.data;throw r.error;};w.safeParse=fn;w.safeParseAsync=function(input){return Promise.resolve(fn(input));};w.parseAsync=function(input){var r=fn(input);if(r.success)return Promise.resolve(r.data);return Promise.reject(r.error);};return w;}";
 
+/**
+ * Lazy file-level validator factory (emitted when `lazy: true`).
+ * Defers executing `init()` (and any per-validator `__rf` / preamble setup)
+ * until the first parse call, then caches the validator directly on `w.safeParse`.
+ */
+export const MK_VALIDATOR_LAZY_DECL =
+  "function __mkvLazy(init,schema){var f,w=schema?Object.create(schema):{};function g(){return f||(f=init(),w.safeParse=f);}w.parse=function(input){var r=g()(input);if(r.success)return r.data;throw r.error;};w.safeParse=function(input){return g()(input);};w.safeParseAsync=function(input){return Promise.resolve(g()(input));};w.parseAsync=function(input){var r=g()(input);if(r.success)return Promise.resolve(r.data);return Promise.reject(r.error);};return w;}";
+
 function extractFunctionName(functionDef: string): string {
   const match = /^function\s+(\w+)\s*\(/.exec(functionDef);
   if (!match?.[1]) {
@@ -48,21 +56,35 @@ function extractFunctionName(functionDef: string): string {
 export function generateIIFE(
   schemaExpr: string,
   schema: CompiledSchemaInfo,
-  options?: { zodCompat?: boolean | undefined },
+  options?: { zodCompat?: boolean | undefined; lazy?: boolean | undefined },
 ): string {
   const { codegenResult, refEntries } = schema;
   const fnName = extractFunctionName(codegenResult.functionDef);
   const zodCompat = options?.zodCompat !== false;
   const schemaArg = zodCompat ? schemaExpr : "null";
+  const preambleLines = codegenResult.code
+    .split("\n")
+    .filter((l) => l.trim() !== "" && l.trim() !== "/* zod-aot */");
+
+  if (options?.lazy) {
+    return [
+      "/* @__PURE__ */ __mkvLazy(() => {",
+      ...(refEntries.length > 0
+        ? [`var __rf=[${refEntries.map((fb) => `${schemaExpr}${fb.accessPath}`).join(",")}];`]
+        : []),
+      ...preambleLines,
+      codegenResult.functionDef,
+      `return ${fnName};`,
+      `}, ${schemaArg})`,
+    ].join("\n");
+  }
 
   return [
     "/* @__PURE__ */ (() => {",
     ...(refEntries.length > 0
       ? [`var __rf=[${refEntries.map((fb) => `${schemaExpr}${fb.accessPath}`).join(",")}];`]
       : []),
-    ...codegenResult.code
-      .split("\n")
-      .filter((l) => l.trim() !== "" && l.trim() !== "/* zod-aot */"),
+    ...preambleLines,
     codegenResult.functionDef,
     `return __mkv(${fnName},${schemaArg});`,
     "})()",

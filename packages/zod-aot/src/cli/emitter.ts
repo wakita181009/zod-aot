@@ -4,6 +4,7 @@ import {
   FIN_DECL,
   generateIIFE,
   MK_VALIDATOR_DECL,
+  MK_VALIDATOR_LAZY_DECL,
   ZOD_CONFIG_IMPORT,
   ZOD_MSG_DECLARATION,
 } from "#src/core/iife.js";
@@ -23,6 +24,12 @@ export interface EmitterOptions {
    * for .js/.mjs/.cjs output, which runtimes would fail to parse otherwise.
    */
   typescript?: boolean | undefined;
+  /**
+   * When true, defer per-validator setup (`__rf`, preambles, and validator
+   * closures) until the first parse call on each validator.
+   * @default false
+   */
+  lazy?: boolean | undefined;
 }
 
 const TS_OUTPUT_RE = /\.[cm]?tsx?$/;
@@ -51,6 +58,7 @@ export function generateCompiledFileContent(
 
   const zodCompat = options?.zodCompat !== false;
   const typescript = options?.typescript !== false;
+  const lazy = options?.lazy === true;
 
   // A schema needs the source import when:
   //   - zodCompat: true (uses Object.create(schema))
@@ -66,7 +74,7 @@ export function generateCompiledFileContent(
       schema.exportKind === "plain" ? `__src_${schema.exportName}` : `${srcRef}.schema`;
     const schemaExpr = needsImport ? zodSchemaRef : "";
     const annotation = typescript ? `: ${exportType(schema.exportName, zodCompat)}` : "";
-    return `export const ${schema.exportName}${annotation} = ${generateIIFE(schemaExpr, schema, { zodCompat })};`;
+    return `export const ${schema.exportName}${annotation} = ${generateIIFE(schemaExpr, schema, { zodCompat, lazy })};`;
   });
 
   const importLine = [
@@ -84,7 +92,7 @@ export function generateCompiledFileContent(
     "",
     ZOD_CONFIG_IMPORT,
     ZOD_MSG_DECLARATION,
-    MK_VALIDATOR_DECL,
+    lazy ? MK_VALIDATOR_LAZY_DECL : MK_VALIDATOR_DECL,
     FIN_DECL,
     "",
     ...(importLine.length > 0 ? [...importLine, ""] : []),
