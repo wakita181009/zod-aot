@@ -69,6 +69,12 @@ jobs:
       - name: Test (Bun)
         run: bunx --bun vitest run
 
+      - name: Build
+        run: pnpm -r --filter '!@zod-aot/hono' --filter '!zod-aot-monorepo' build
+
+      - name: Smoke test dist (Bun)
+        run: bun packages/zod-aot/tests/compat.mjs
+
   zod-compat:
     runs-on: ubuntu-latest
     strategy:
