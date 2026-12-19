@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.22.0](https://github.com/wakita181009/zod-aot/compare/v0.21.9...v0.22.0) (2026-12-19)
+
+
+### Features
+
+* **cli:** add --lazy option for deferred validator initialization ([#331](https://github.com/wakita181009/zod-aot/issues/331)) ([fd8e907](https://github.com/wakita181009/zod-aot/commit/fd8e9075488bea156a9705e36dde62df3cb56c49))
+
+
+### Bug Fixes
+
+* skip a pipe's output schema once its input reports issues ([#315](https://github.com/wakita181009/zod-aot/issues/315)) ([d74bcdb](https://github.com/wakita181009/zod-aot/commit/d74bcdb5a03443dc34a68f104edf664921c1f203))
+
 ## [0.21.9](https://github.com/wakita181009/zod-aot/compare/v0.21.8...v0.21.9) (2026-12-05)
 
 
