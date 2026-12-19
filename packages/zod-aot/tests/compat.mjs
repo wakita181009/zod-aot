@@ -13,7 +13,7 @@
 import { ZodRealError, z } from "zod";
 import { generateValidator } from "../dist/core/codegen/index.js";
 import { extractSchema } from "../dist/core/extract/index.js";
-import { FIN_DECL } from "../dist/core/iife.js";
+import { FIN_DECL, PFX_DECL } from "../dist/core/iife.js";
 import { compile } from "../dist/index.js";
 
 let passed = 0;
@@ -65,7 +65,7 @@ const __msg = z.config().localeError;
 const fn = new Function(
   "__msg",
   "__ZodError",
-  `${FIN_DECL}\n${result.code}\nreturn ${result.functionDef};`,
+  `${FIN_DECL}\n${PFX_DECL}\n${result.code}\nreturn ${result.functionDef};`,
 );
 const safeParse = fn(__msg, ZodRealError);
 

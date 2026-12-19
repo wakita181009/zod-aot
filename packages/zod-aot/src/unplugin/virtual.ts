@@ -26,6 +26,7 @@ import { WELL_KNOWN_REGEXES } from "#src/core/codegen/well-known-regex.js";
 import {
   FIN_DECL,
   MK_VALIDATOR_DECL,
+  PFX_DECL,
   ZOD_CONFIG_IMPORT,
   ZOD_MSG_DECLARATION,
 } from "#src/core/iife.js";
@@ -43,6 +44,7 @@ function buildRuntimeSource(): string {
     ZOD_MSG_DECLARATION,
     `export ${MK_VALIDATOR_DECL}`,
     `export ${FIN_DECL}`,
+    `export ${PFX_DECL}`,
     `export ${ZA_TS_DECL}`,
     `export ${ZA_TS_EXACT_DECL}`,
     `export ${ZA_TB_DECL}`,
@@ -73,6 +75,7 @@ export function loadVirtual(id: string): string | null {
 export const ALL_HELPER_NAMES: readonly string[] = [
   "__mkv",
   "__fin",
+  "__pfx",
   ...Object.keys(ISSUE_DECLS),
   ...WELL_KNOWN_REGEXES.map((r) => r.name),
 ];

@@ -5,6 +5,7 @@ import {
   FIN_DECL,
   generateIIFE,
   MK_VALIDATOR_DECL,
+  PFX_DECL,
   ZOD_CONFIG_IMPORT,
   ZOD_MSG_DECLARATION,
 } from "#src/core/iife.js";
@@ -210,6 +211,9 @@ function injectRuntime(
   }
   if (!code.includes("function __fin(")) {
     prefix.push(FIN_DECL);
+  }
+  if (code.includes("__pfx(") && !code.includes("function __pfx(")) {
+    prefix.push(PFX_DECL);
   }
   return prefix.length > 0 ? [...prefix, code].join("\n") : code;
 }

@@ -3,13 +3,14 @@ import { ZodRealError, z } from "zod";
 import { generateValidator } from "#src/core/codegen/index.js";
 import type { RefEntry } from "#src/core/extract/index.js";
 import { extractSchema } from "#src/core/extract/index.js";
-import { FIN_DECL } from "#src/core/iife.js";
+import { FIN_DECL, PFX_DECL } from "#src/core/iife.js";
 import type { SafeParseResult, SchemaIR } from "#src/core/types.js";
 
 // Regression tests for checks that used to be dropped or miscompiled instead of
 // being compiled faithfully or falling back to Zod (issue #281).
 
 const __fin = new Function("__ZodError", `${FIN_DECL}; return __fin;`)(ZodRealError);
+const __pfx = new Function(`${PFX_DECL}; return __pfx;`)();
 
 function compile(schema: z.ZodType): {
   ir: SchemaIR;
@@ -21,11 +22,13 @@ function compile(schema: z.ZodType): {
   const safeParse = new Function(
     "__ZodError",
     "__fin",
+    "__pfx",
     "__rf",
     `${result.code}\nreturn ${result.functionDef};`,
   )(
     ZodRealError,
     __fin,
+    __pfx,
     refs.map((r) => r.schema),
   );
   return { ir, safeParse };

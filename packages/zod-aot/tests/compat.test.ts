@@ -3,8 +3,10 @@ import { ZodError, ZodRealError, z } from "zod";
 import { generateValidator } from "#src/core/codegen/index.js";
 import type { RefEntry } from "#src/core/extract/index.js";
 import { extractSchema } from "#src/core/extract/index.js";
-import { FIN_DECL } from "#src/core/iife.js";
+import { FIN_DECL, PFX_DECL } from "#src/core/iife.js";
 import { zodAtLeast } from "./zod-version.js";
+
+const __pfx = new Function(`${PFX_DECL}; return __pfx;`)();
 
 /**
  * Compile a Zod schema through zod-aot pipeline and return a safeParse function
@@ -27,6 +29,7 @@ function compileForErrorTest(schema: z.ZodType, name = "test") {
           "__msg",
           "__ZodError",
           "__fin",
+          "__pfx",
           "__rf",
           `${result.code}\nreturn ${result.functionDef};`,
         )
@@ -34,12 +37,13 @@ function compileForErrorTest(schema: z.ZodType, name = "test") {
           "__msg",
           "__ZodError",
           "__fin",
+          "__pfx",
           `${result.code}\nreturn ${result.functionDef};`,
         );
   return (
     refSchemas.length > 0
-      ? fn(__msg, ZodRealError, __fin, refSchemas)
-      : fn(__msg, ZodRealError, __fin)
+      ? fn(__msg, ZodRealError, __fin, __pfx, refSchemas)
+      : fn(__msg, ZodRealError, __fin, __pfx)
   ) as (input: unknown) => {
     success: boolean;
     data?: unknown;
