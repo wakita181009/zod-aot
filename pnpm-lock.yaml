@@ -52,10 +52,10 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.19)(zod@4.3.6)
+        version: 0.9.1(hono@4.13.23)(zod@4.3.6)
       hono:
-        specifier: ^4.13.19
-        version: 4.13.19
+        specifier: ^4.13.23
+        version: 4.13.23
       zod:
         specifier: 'catalog:'
         version: 4.3.6
@@ -2360,8 +2360,8 @@ packages:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
     engines: {node: '>=8'}
 
-  hono@4.13.19:
-    resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
+  hono@4.13.23:
+    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
     engines: {node: '>=16.9.0'}
 
   hookable@6.1.2:
@@ -3476,9 +3476,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/zod-validator@0.9.1(hono@4.13.19)(zod@4.3.6)':
+  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.3.6)':
     dependencies:
-      hono: 4.13.19
+      hono: 4.13.23
       zod: 4.3.6
 
   '@img/colour@1.1.0':
@@ -4722,7 +4722,7 @@ snapshots:
 
   has-flag@4.0.0: {}
 
-  hono@4.13.19: {}
+  hono@4.13.23: {}
 
   hookable@6.1.2: {}
 
