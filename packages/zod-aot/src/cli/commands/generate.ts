@@ -18,6 +18,7 @@ export interface GenerateOptions {
   output: string | undefined;
   zodCompat?: boolean | undefined;
   autoDiscover?: boolean | undefined;
+  lazy?: boolean | undefined;
 }
 
 export interface GenerateFileResult {
@@ -101,6 +102,7 @@ export async function generateFile(
     cacheBust?: boolean | undefined;
     zodCompat?: boolean | undefined;
     autoDiscover?: boolean | undefined;
+    lazy?: boolean | undefined;
   },
 ): Promise<GenerateFileResult | null> {
   const relPath = path.relative(process.cwd(), filePath);
@@ -126,6 +128,7 @@ export async function generateFile(
   const content = generateCompiledFileContent(codegenResults, sourceRelPath, {
     zodCompat: options?.zodCompat,
     typescript: isTypeScriptOutput(outputPath),
+    lazy: options?.lazy,
   });
 
   await writeCompiledFile(outputPath, content);
@@ -155,6 +158,7 @@ export async function runGenerate(options: GenerateOptions): Promise<void> {
       result = await generateFile(filePath, options.output, {
         zodCompat: options.zodCompat,
         autoDiscover: options.autoDiscover,
+        lazy: options.lazy,
       });
     } catch (err) {
       logger.error(getErrorMessage(err));
