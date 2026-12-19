@@ -69,30 +69,6 @@ jobs:
       - name: Test (Bun)
         run: bunx --bun vitest run
 
-  deno-check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - uses: pnpm/action-setup@v6.1.1
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: pnpm -r --filter '!@zod-aot/hono' --filter '!zod-aot-monorepo' build
-
-      - name: Test (Deno)
-        run: deno run -A packages/zod-aot/tests/compat.mjs
-
   zod-compat:
     runs-on: ubuntu-latest
     strategy:

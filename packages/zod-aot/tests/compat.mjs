@@ -1,13 +1,13 @@
 /**
  * Cross-runtime smoke test for zod-aot.
  *
- * Runs against the built dist/ output with no test framework dependencies,
- * so it works on Node.js, Bun, and Deno without any setup.
+ * Runs against the built dist/ output with no test framework dependencies.
+ * vitest resolves zod-aot from src/ via the "source" condition, so on Bun
+ * this is the only check that exercises the published build.
  *
  * Usage:
  *   pnpm -r build && node packages/zod-aot/tests/compat.mjs
  *   bun packages/zod-aot/tests/compat.mjs
- *   deno run -A packages/zod-aot/tests/compat.mjs
  */
 
 import { ZodRealError, z } from "zod";

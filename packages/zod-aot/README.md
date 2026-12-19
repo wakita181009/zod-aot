@@ -41,7 +41,6 @@ npm install zod-aot zod@^4
 |---------|---------|
 | Node.js | 20+     |
 | Bun     | 1.3+    |
-| Deno    | 2.0+    |
 
 ## Usage
 
