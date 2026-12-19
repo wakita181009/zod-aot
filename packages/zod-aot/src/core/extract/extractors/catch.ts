@@ -2,7 +2,11 @@ import type { SchemaIR } from "../../types.js";
 import type { ExtractorContext, ZodDef } from "../types.js";
 
 export function extractCatch(def: ZodDef, ctx: ExtractorContext): SchemaIR {
-  const inner = ctx.visit(def.innerType, "._zod.def.innerType");
+  const inner = ctx.visit(
+    def.innerType,
+    "._zod.def.innerType",
+    ctx.refResolver?.isFallback(def.innerType) ? { inline: true } : undefined,
+  );
   if (inner.type === "fallback") return ctx.fallback("unsupported");
 
   let defaultValue: unknown;

@@ -5,11 +5,12 @@ import { emit } from "../emit.js";
 export function slowFallback(ir: FallbackIR, g: SlowGen): string {
   if (ir.refIndex !== undefined) {
     const idx = ir.refIndex;
+    const refVar = g.ctx.refVarName ?? "__rf";
     const rVar = `__rf_r${idx}`;
     const iVar = `__rf_i${idx}`;
     const jVar = `__rf_j${idx}`;
     return `${emit`
-      var ${rVar}=__rf[${idx}].safeParse(${g.input});
+      var ${rVar}=${refVar}[${idx}].safeParse(${g.input});
       if(!${rVar}.success){
         var ${iVar}=${rVar}.error.issues;
         for(var ${jVar}=0;${jVar}<${iVar}.length;${jVar}++){

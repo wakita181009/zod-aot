@@ -3,9 +3,10 @@ import type { FastGen, SlowGen } from "../context.js";
 import { emit } from "../emit.js";
 
 export function slowDefault(ir: DefaultIR, g: SlowGen): string {
+  const refVar = g.ctx.refVarName ?? "__rf";
   return emit`
     if(${g.input}===undefined){
-      ${g.output}=__rf[${ir.refIndex}]._zod.def.defaultValue;
+      ${g.output}=${refVar}[${ir.refIndex}]._zod.def.defaultValue;
     }else{
       ${g.visit(ir.inner, { input: g.output, output: g.output })}
     }

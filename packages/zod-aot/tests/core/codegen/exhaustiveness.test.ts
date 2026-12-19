@@ -85,6 +85,7 @@ describe("hasMutation", () => {
     { type: "enum", values: ["a"] },
     { type: "templateLiteral", pattern: "^a$" },
     { type: "file" },
+    { type: "ref", id: "0", mutates: false },
   ];
   it.each(leaves.map((ir) => [ir.type, ir]))("%s without coerce does not mutate", (_t, ir) => {
     expect(hasMutation(ir)).toBe(false);
@@ -104,6 +105,7 @@ describe("hasMutation", () => {
     ["fallback", { type: "fallback", reason: "unsupported" }],
     ["stringBool", { type: "stringBool", truthy: ["y"], falsy: ["n"], caseSensitive: false }],
     ["recursiveRef", { type: "recursiveRef" }],
+    ["mutating ref", { type: "ref", id: "0", mutates: true }],
     // Objects build a new output (unknown keys dropped or validated) even from pure children.
     ["object of pure children", { type: "object", properties: { a: str } }],
     ["empty object", { type: "object", properties: {} }],

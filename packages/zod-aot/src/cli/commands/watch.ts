@@ -15,6 +15,7 @@ interface WatchOptions {
   output: string | undefined;
   zodCompat?: boolean | undefined;
   autoDiscover?: boolean | undefined;
+  dedupe?: boolean | undefined;
 }
 
 /** Dependencies for runWatch, injectable for testing. */
@@ -105,6 +106,7 @@ export async function runWatch(
       const result = await generateFile(filePath, options.output, {
         zodCompat: options.zodCompat,
         autoDiscover: options.autoDiscover,
+        dedupe: options.dedupe,
       });
       if (result) {
         logResult(result);
@@ -144,6 +146,7 @@ export async function runWatch(
           cacheBust: true,
           zodCompat: options.zodCompat,
           autoDiscover: options.autoDiscover,
+          dedupe: options.dedupe,
         });
         if (result) {
           logResult(result);

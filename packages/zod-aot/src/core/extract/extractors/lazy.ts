@@ -7,6 +7,11 @@ export function extractLazy(_def: unknown, ctx: ExtractorContext): SchemaIR {
   if (!innerSchema) {
     return ctx.fallback("lazy");
   }
+  // When batch dedupe hoisted the cycle target, delegate to its shared helper via SchemaRefIR.
+  const hoistedRef = ctx.refResolver?.resolve(innerSchema);
+  if (hoistedRef) {
+    return hoistedRef;
+  }
   // Cycle detection: if we've already visited this resolved schema, emit a recursive ref
   if (ctx.visiting.has(innerSchema)) {
     return { type: "recursiveRef" };

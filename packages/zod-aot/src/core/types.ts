@@ -424,6 +424,16 @@ export interface RecursiveRefIR {
   type: "recursiveRef";
 }
 
+export interface SchemaRefIR {
+  type: "ref";
+  /** Shared helper identifier (e.g. "0", invoking __v_0 / __f_0). */
+  id: string;
+  /** Whether the referenced helper may return a mutated/rebuilt value. */
+  mutates: boolean;
+  /** Whether the referenced schema may accept undefined. Defaults to true when omitted. */
+  acceptsUndefined?: boolean;
+}
+
 export interface StringBoolIR {
   type: "stringBool";
   truthy: string[];
@@ -475,6 +485,7 @@ export type SchemaIR =
   | CatchIR
   | FallbackIR
   | RecursiveRefIR
+  | SchemaRefIR
   | StringBoolIR;
 
 // ─── Compiled Schema Interface ──────────────────────────────────────────────

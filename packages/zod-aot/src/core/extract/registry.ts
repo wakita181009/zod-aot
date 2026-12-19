@@ -38,7 +38,9 @@ import type {
   Extractor,
   ExtractorContext,
   RefEntry,
+  SchemaRefResolver,
   SupportedZodDefType,
+  VisitOptions,
   ZodCheckSchema,
   ZodSchema,
 } from "./types.js";
@@ -98,15 +100,17 @@ function createExtractorContext(
   path: string,
   refs: RefEntry[] | undefined,
   visiting: Set<unknown>,
+  refResolver: SchemaRefResolver | undefined,
 ): ExtractorContext {
   return {
     schema,
     path,
     refs,
     visiting,
-    visit(childSchema: unknown, pathSuffix?: string): SchemaIR {
+    refResolver,
+    visit(childSchema: unknown, pathSuffix?: string, options?: VisitOptions): SchemaIR {
       const childPath = pathSuffix ? `${path}${pathSuffix}` : path;
-      return dispatch(childSchema, childPath, refs, visiting);
+      return dispatch(childSchema, childPath, refs, visiting, refResolver, options?.inline);
     },
     fallback(reason: FallbackIR["reason"]) {
       return makeFallback(reason, schema, refs, path);
@@ -137,7 +141,14 @@ export function dispatch(
   path: string,
   refs: RefEntry[] | undefined,
   visiting: Set<unknown>,
+  refResolver?: SchemaRefResolver,
+  inline?: boolean,
 ): SchemaIR {
+  if (!inline && refResolver) {
+    const ref = refResolver.resolve(zodSchema);
+    if (ref) return ref;
+  }
+
   const schema = zodSchema as ZodSchema;
   const def = schema._zod.def;
 
@@ -145,7 +156,7 @@ export function dispatch(
   try {
     const entry = extractRegistry[def.type as SupportedZodDefType];
     if (!entry) return makeFallback("unsupported", zodSchema, refs, path);
-    const ctx = createExtractorContext(zodSchema, path, refs, visiting);
+    const ctx = createExtractorContext(zodSchema, path, refs, visiting, refResolver);
     const checks = collectChecks(schema);
     // `abort: true` makes Zod skip every later check without a `when` guard;
     // codegen only models that for number formats.
