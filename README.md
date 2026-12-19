@@ -243,7 +243,8 @@ Additional optimizations:
 |---------|---------|--------|
 | Node.js | 22+     | Fully supported |
 | Bun     | 1.3+    | Fully supported |
-| Deno    | 2.0+    | Fully supported |
+
+Deno is not supported or tested. Generated validators are plain JavaScript and still run on it.
 
 ## Development
 
