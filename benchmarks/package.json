@@ -16,7 +16,7 @@
     "zod3": "npm:zod@3.23.8"
   },
   "devDependencies": {
-    "@ttsc/unplugin": "^0.37.1",
+    "@ttsc/unplugin": "^0.40.3",
     "@types/node": "catalog:",
     "ttsc": "^0.39.2",
     "vite": "catalog:"

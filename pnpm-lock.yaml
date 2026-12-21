@@ -229,8 +229,8 @@ importers:
         version: zod@3.23.8
     devDependencies:
       '@ttsc/unplugin':
-        specifier: ^0.37.1
-        version: 0.37.1(ttsc@0.39.2(typescript@7.0.2))
+        specifier: ^0.40.3
+        version: 0.40.3(ttsc@0.39.2(typescript@7.0.2))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -1608,10 +1608,10 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@ttsc/unplugin@0.37.1':
-    resolution: {integrity: sha512-M4iloNHcRnjlTbQZjxTJBmPH2WSnQEX3f3IqQSQ7x9Qa1dCeMEs6w+FUlu0z2FAksmshSOHE3Z3/Q21GdO0V6g==}
+  '@ttsc/unplugin@0.40.3':
+    resolution: {integrity: sha512-QZA+PhjarcVLke5940q6utG1m6XZng/VJQ4ZX08P2Mng2cFh9uTpUDjL2kH9Aa7UBsdnIo+EK0X5PIcmyDEurg==}
     peerDependencies:
-      ttsc: ^0.37.1
+      ttsc: ^0.40.3
 
   '@ttsc/win32-arm64@0.39.2':
     resolution: {integrity: sha512-i7cNPtOJWKdPBPTSEDJ7Ukma5YG0M4XAkM3BArXNbpwvNSCa7Lcr8RV9prg1AwNjWpf+HrjifYIRsgyDDXWH9w==}
@@ -4107,7 +4107,7 @@ snapshots:
   '@ttsc/linux-x64@0.39.2':
     optional: true
 
-  '@ttsc/unplugin@0.37.1(ttsc@0.39.2(typescript@7.0.2))':
+  '@ttsc/unplugin@0.40.3(ttsc@0.39.2(typescript@7.0.2))':
     dependencies:
       ttsc: 0.39.2(typescript@7.0.2)
       unplugin: 2.3.11
